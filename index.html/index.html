@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Merry Christmas</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #000000;
+        font-family: 'Times New Roman', serif;
+      }
+      #canvas-container {
+        width: 100vw;
+        height: 100vh;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+      }
+
+      /* UI Overlay - Minimalist */
+      #ui-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 40px;
+        box-sizing: border-box;
+        /* Remove transition here as we don't hide the whole layer anymore */
+      }
+
+      /* When hidden class is applied to specific elements */
+      .ui-hidden {
+        opacity: 0;
+        pointer-events: none !important;
+      }
+
+      /* Loading */
+      #loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.8s ease-out;
+      }
+      .loader-text {
+        color: #ffdde1;
+        font-size: 14px;
+        letter-spacing: 4px;
+        margin-top: 20px;
+        text-transform: uppercase;
+        font-weight: 100;
+      }
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 1px solid rgba(255, 221, 225, 0.2);
+        border-top: 1px solid #ffdde1;
+        border-radius: 50%;
+        -webkit-animation: spin 1s linear infinite;
+        -moz-animation: spin 1s linear infinite;
+        animation: spin 1s linear infinite;
+      }
+      @-webkit-keyframes spin {
+        0% {
+          -webkit-transform: rotate(0deg);
+        }
+        100% {
+          -webkit-transform: rotate(360deg);
+        }
+      }
+      @-moz-keyframes spin {
+        0% {
+          -moz-transform: rotate(0deg);
+        }
+        100% {
+          -moz-transform: rotate(360deg);
+        }
+      }
+      @keyframes spin {
+        0% {
+          -webkit-transform: rotate(0deg);
+          -moz-transform: rotate(0deg);
+          transform: rotate(0deg);
+        }
+        100% {
+          -webkit-transform: rotate(360deg);
+          -moz-transform: rotate(360deg);
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Typography - Centerpiece */
+      h1 {
+        color: #ffdde1;
+        font-size: 56px;
+        margin: 0;
+        font-weight: 400;
+        letter-spacing: 6px;
+        text-shadow: 0 0 30px rgba(255, 221, 225, 0.4);
+        background: linear-gradient(to bottom, #fff, #ffdde1);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'Cinzel', 'Times New Roman', serif;
+        opacity: 0.9;
+        transition: opacity 0.5s ease;
+      }
+
+      /* Upload Button - Restored & Elegant */
+      .upload-wrapper {
+        position: absolute;
+        top: 40px;
+        right: 40px;
+        pointer-events: auto;
+        text-align: center;
+        transition: opacity 0.5s ease;
+      }
+      .upload-btn {
+        background: rgba(10, 10, 15, 0.7);
+        border: 1px solid rgba(255, 221, 225, 0.3);
+        color: #ffdde1;
+        padding: 10px 25px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-size: 10px;
+        transition: all 0.4s;
+        display: inline-block;
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+      }
+      .upload-btn:hover {
+        background: rgba(255, 221, 225, 0.2);
+        color: #fff;
+        box-shadow: 0 0 15px rgba(255, 221, 225, 0.3);
+      }
+      .hint-text {
+        color: rgba(255, 221, 225, 0.4);
+        font-size: 9px;
+        margin-top: 8px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      #file-input {
+        display: none;
+      }
+
+      /* Webcam feedback */
+      #webcam-wrapper {
+        position: absolute;
+        bottom: 40px;
+        right: 40px;
+        width: 160px;
+        height: 120px;
+        border: 2px solid rgba(255, 221, 225, 0.3);
+        border-radius: 4px;
+        overflow: hidden;
+        opacity: 1;
+        pointer-events: none;
+        background-color: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 10px rgba(255, 221, 225, 0.2);
+        z-index: 50;
+      }
+
+      #webcam-preview {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* 帮助面板 - 左侧 */
+      #help-panel {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(5, 5, 10, 0.8);
+        border: 1px solid rgba(255, 221, 225, 0.3);
+        border-radius: 8px;
+        padding: 20px;
+        max-width: 280px;
+        pointer-events: auto;
+        font-size: 13px;
+        line-height: 1.6;
+        transition: opacity 0.5s ease;
+      }
+
+      #help-panel h3 {
+        color: #ffdde1;
+        margin: 0 0 15px 0;
+        border-bottom: 1px solid rgba(255, 221, 225, 0.3);
+        padding-bottom: 10px;
+        font-size: 16px;
+      }
+
+      #help-panel p {
+        margin: 8px 0;
+        color: #aaa;
+      }
+
+      #help-panel code {
+        background: rgba(255, 221, 225, 0.1);
+        padding: 2px 6px;
+        border-radius: 3px;
+        color: #ffdde1;
+        font-family: monospace;
+      }
+
+      #help-panel hr {
+        border: none;
+        border-top: 1px solid rgba(255, 221, 225, 0.3);
+        margin: 12px 0;
+      }
+
+      /* UI隐藏类 */
+      .ui-hidden #help-panel,
+      .ui-hidden .upload-wrapper {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #webcam-wrapper.ui-hidden {
+        opacity: 0;
+        pointer-events: none !important;
+      }
+
+      /* 音乐控制区域 - 左下角 */
+      #music-controls {
+        position: absolute;
+        bottom: 40px;
+        left: 40px;
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* 音乐按钮组 */
+      .music-btn-group {
+        display: flex;
+        gap: 10px;
+      }
+
+      /* 音乐按钮样式 */
+      .music-btn {
+        background: rgba(10, 10, 15, 0.7);
+        border: 1px solid rgba(255, 221, 225, 0.3);
+        color: #ffdde1;
+        padding: 10px 20px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-size: 10px;
+        transition: all 0.4s;
+        display: inline-block;
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+        min-width: 80px;
+        text-align: center;
+      }
+      
+      .music-btn:hover {
+        background: rgba(255, 221, 225, 0.2);
+        color: #fff;
+        box-shadow: 0 0 15px rgba(255, 221, 225, 0.3);
+      }
+
+      .music-btn.playing {
+        background: rgba(255, 221, 225, 0.15);
+        border-color: rgba(255, 221, 225, 0.5);
+        color: #fff;
+      }
+
+      /* 音乐状态显示 */
+      #music-status {
+        color: rgba(255, 221, 225, 0.6);
+        font-size: 9px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        text-align: center;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* 进度条容器 */
+      #music-progress-container {
+        width: 200px;
+        height: 8px;
+        background: rgba(255, 221, 225, 0.1);
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* 进度条 */
+      #music-progress {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, rgba(255, 221, 225, 0.5), rgba(255, 240, 245, 0.8));
+        border-radius: 4px;
+        transition: width 0.1s ease;
+      }
+
+      /* 进度条滑块 */
+      #music-progress-handle {
+        position: absolute;
+        top: 50%;
+        left: 0%;
+        width: 12px;
+        height: 12px;
+        background: rgba(255, 221, 225, 0.8);
+        border: 2px solid #000;
+        border-radius: 50%;
+        -webkit-transform: translate(-50%, -50%);
+        -moz-transform: translate(-50%, -50%);
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      #music-progress-container:hover #music-progress-handle {
+        opacity: 1;
+      }
+
+      /* 音量控制 */
+      #volume-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 5px;
+      }
+
+      #volume-icon {
+        color: rgba(255, 221, 225, 0.6);
+        font-size: 12px;
+        width: 16px;
+        text-align: center;
+      }
+
+      #volume-slider {
+        width: 100px;
+        height: 4px;
+        background: rgba(255, 221, 225, 0.1);
+        border-radius: 2px;
+        outline: none;
+        cursor: pointer;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+      }
+
+      #volume-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        width: 12px;
+        height: 12px;
+        background: rgba(255, 221, 225, 0.8);
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid #000;
+      }
+
+      #volume-slider::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        background: rgba(255, 221, 225, 0.8);
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid #000;
+      }
+
+      #volume-value {
+        color: rgba(255, 221, 225, 0.6);
+        font-size: 9px;
+        width: 30px;
+        text-align: center;
+      }
+
+      /* 确保所有音乐相关按钮样式统一 */
+
+      /* 图片管理面板 */
+      #photo-manager {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+      }
+
+      #photo-manager.hidden {
+        display: none;
+      }
+
+      #manager-header {
+        color: #ffdde1;
+        font-size: 24px;
+        margin-bottom: 30px;
+        text-align: center;
+        font-family: 'Cinzel', 'Times New Roman', serif;
+      }
+
+      #photo-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 150px);
+        gap: 20px;
+        max-width: 700px;
+        max-height: 70vh;
+        overflow-y: auto;
+        padding: 20px;
+      }
+
+      .photo-item {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        border: 2px solid rgba(255, 221, 225, 0.4);
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .photo-item img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: cover;
+      }
+
+      .delete-btn {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        width: 24px;
+        height: 24px;
+        background: #cc0000;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 14px;
+        border: 2px solid #000;
+        z-index: 1001;
+      }
+
+      #close-manager {
+        margin-top: 30px;
+        background: rgba(10, 10, 15, 0.7);
+        border: 1px solid rgba(255, 221, 225, 0.3);
+        color: #ffdde1;
+        padding: 10px 25px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-size: 10px;
+        transition: all 0.4s;
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+      }
+
+      #close-manager:hover {
+        background: rgba(255, 221, 225, 0.2);
+        color: #fff;
+        box-shadow: 0 0 15px rgba(255, 221, 225, 0.3);
+      }
+    </style>
+
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+          "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="loader">
+      <div class="spinner"></div>
+      <div class="loader-text">Loading Holiday Magic</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+      <!-- 左侧帮助面板 -->
+      <div id="help-panel">
+        <h3>🎄 控制说明</h3>
+        <p><code>👊</code> <b>握拳</b>：聚合树形</p>
+        <p><code>🖐️</code> <b>张开</b>：粒子散开</p>
+        <p><code>✌️</code> <b>胜利手势</b>：照片聚焦</p>
+        <p><code>更多资料</code> <b></b>：⬇️⬇️⬇️</p>
+        <p><code>💖</code> <b>Raymond</b></p>
+        <hr />
+        <p><code>H</code> 键：隐藏UI</p>
+      </div>
+
+      <h1>Merry Christmas</h1>
+
+      <!-- 音乐文件输入 -->
+      <input type="file" id="music-input" accept="audio/*" style="display: none;" />
+      
+      <!-- 音乐控制区域 -->
+      <div id="music-controls">
+        <!-- 按钮组：管理照片、上传照片、UI隐藏 -->
+        <div class="music-btn-group">
+          <button id="manage-photos-btn" class="music-btn">
+            管理照片
+          </button>
+          <label id="upload-photo-btn" class="music-btn">
+            上传照片
+            <input type="file" id="file-input" multiple accept="image/*" />
+          </label>
+          <button id="toggle-ui-btn" class="music-btn">
+            隐藏UI
+          </button>
+        </div>
+        
+        <!-- 音乐控制按钮组 -->
+        <div class="music-btn-group">
+          <button id="add-music-btn" class="music-btn">
+            添加音乐
+          </button>
+          <button id="play-pause-btn" class="music-btn">
+            播放
+          </button>
+        </div>
+        <div id="music-status">未选择音乐</div>
+        
+        <!-- 进度条控制 -->
+        <div id="music-progress-container">
+          <div id="music-progress"></div>
+          <div id="music-progress-handle"></div>
+        </div>
+        
+        <!-- 音量控制 -->
+        <div id="volume-control">
+          <div id="volume-icon">🔊</div>
+          <input type="range" id="volume-slider" min="0" max="100" value="80">
+          <div id="volume-value">80%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片管理面板 -->
+    <div id="photo-manager" class="hidden">
+      <h2 id="manager-header">照片管理</h2>
+      <div id="photo-grid"></div>
+      <button id="close-manager">关闭管理器</button>
+    </div>
+
+    <!-- Webcam hidden structure -->
+    <div id="webcam-wrapper">
+      <video id="webcam" autoplay muted playsinline style="display: none"></video>
+      <canvas id="webcam-preview"></canvas>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'three'
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+      import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+      import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+      import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+      import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
+
+      // --- CONFIGURATION ---
+      const CONFIG = {
+        colors: {
+          bgPrimary: 0x050510, // 深空黑色
+          bgSecondary: 0x0a0a1a, // 深蓝黑色
+          bgTertiary: 0x151525, // 深紫色调
+          palePink: 0xffdde1, // 淡粉色
+          paleGold: 0xfff0d0, // 淡金色
+          paleRose: 0xffe6ea, // 淡玫瑰色
+          lightGold: 0xffe8c0, // 浅金色
+          accentColor: 0xffaaa5, // 强调色
+          silver: 0xc0c0d0, // 银色
+          white: 0xf0f0f8, // 白色
+        },
+        particles: {
+          count: 1500,
+          dustCount: 2500,
+          treeHeight: 24,
+          treeRadius: 8,
+        },
+        camera: {
+          z: 50,
+        },
+        galaxy: {
+          starCount: 8000, // 星星数量
+          nebulaCount: 12, // 星云数量
+        }
+      }
+
+      const STATE = {
+        mode: 'TREE',
+        focusIndex: -1,
+        focusTarget: null,
+        hand: { detected: false, x: 0, y: 0 },
+        rotation: { x: 0, y: 0 },
+      }
+
+      let scene, camera, renderer, composer
+      let mainGroup
+      let clock = new THREE.Clock()
+      let particleSystem = []
+      let photoMeshGroup = new THREE.Group()
+      let handLandmarker, video, webcamCanvas, webcamCtx
+      let caneTexture
+      let galaxyStars = [] // 银河星星数组
+      let galaxyNebulas = [] // 星云数组
+      let santaGroup = null // 圣诞老人组
+
+      async function init() {
+        initThree()
+        setupEnvironment()
+        setupLights()
+        createTextures()
+        createParticles()
+        createDust()
+        createGalaxyBackground() // 创建银河背景
+        createSanta() // 创建圣诞老人
+        setupPostProcessing()
+        setupEvents()
+        initMusicSystem()
+        await initMediaPipe()
+
+        const loader = document.getElementById('loader')
+        loader.style.opacity = 0
+        setTimeout(() => loader.remove(), 800)
+
+        animate()
+      }
+
+      function initThree() {
+        const container = document.getElementById('canvas-container')
+        scene = new THREE.Scene()
+        
+        // 创建深邃的渐变背景
+        scene.background = new THREE.Color(CONFIG.colors.bgPrimary)
+        
+        // 添加深度雾效
+        scene.fog = new THREE.Fog(CONFIG.colors.bgPrimary, 50, 200)
+
+        camera = new THREE.PerspectiveCamera(
+          42,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000
+        )
+        camera.position.set(0, 2, CONFIG.camera.z)
+
+        renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          alpha: false,
+          powerPreference: 'high-performance',
+        })
+        renderer.setSize(window.innerWidth, window.innerHeight)
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+        renderer.toneMapping = THREE.ACESFilmicToneMapping
+        renderer.toneMappingExposure = 1.2
+        container.appendChild(renderer.domElement)
+
+        mainGroup = new THREE.Group()
+        scene.add(mainGroup)
+      }
+
+      function setupEnvironment() {
+        const pmremGenerator = new THREE.PMREMGenerator(renderer)
+        scene.environment = pmremGenerator.fromScene(
+          new RoomEnvironment(),
+          0.04
+        ).texture
+      }
+
+      function setupLights() {
+        // 环境光 - 非常暗淡的蓝色调
+        const ambient = new THREE.AmbientLight(0x8090a0, 0.15)
+        scene.add(ambient)
+
+        // 淡粉金色主光源
+        const innerLight = new THREE.PointLight(CONFIG.colors.palePink, 1.5, 30)
+        innerLight.position.set(0, 10, 0)
+        mainGroup.add(innerLight)
+
+        // 淡金色聚光灯
+        const spotGold = new THREE.SpotLight(CONFIG.colors.paleGold, 800)
+        spotGold.position.set(20, 30, 30)
+        spotGold.angle = 0.4
+        spotGold.penumbra = 0.6
+        scene.add(spotGold)
+
+        // 淡粉色聚光灯
+        const spotPink = new THREE.SpotLight(CONFIG.colors.palePink, 600)
+        spotPink.position.set(-20, 25, -25)
+        scene.add(spotPink)
+
+        // 银色填充光
+        const fill = new THREE.DirectionalLight(CONFIG.colors.silver, 0.3)
+        fill.position.set(10, 5, 40)
+        scene.add(fill)
+
+        // 圣诞老人光
+        const santaLight = new THREE.PointLight(CONFIG.colors.accentColor, 0.8, 15)
+        santaLight.position.set(0, CONFIG.particles.treeHeight / 2 + 3, 0)
+        mainGroup.add(santaLight)
+      }
+
+      function setupPostProcessing() {
+        const renderScene = new RenderPass(scene, camera)
+        const bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(window.innerWidth, window.innerHeight),
+          1.4, // 温和的强度
+          0.3,
+          0.7
+        )
+        bloomPass.threshold = 0.4 // 低阈值
+        bloomPass.strength = 0.5 // 温和的强度
+        bloomPass.radius = 0.4
+
+        composer = new EffectComposer(renderer)
+        composer.addPass(renderScene)
+        composer.addPass(bloomPass)
+      }
+
+      function createTextures() {
+        // 创建淡粉淡金色渐变条纹的糖果纹理
+        const canvas = document.createElement('canvas')
+        canvas.width = 128
+        canvas.height = 128
+        const ctx = canvas.getContext('2d')
+        
+        // 创建淡粉淡金色渐变背景
+        const gradient = ctx.createLinearGradient(0, 0, 128, 128)
+        gradient.addColorStop(0, 'rgba(255, 221, 225, 0.8)') // 淡粉色
+        gradient.addColorStop(0.5, 'rgba(255, 240, 208, 0.7)') // 淡金色
+        gradient.addColorStop(1, 'rgba(255, 230, 234, 0.6)') // 淡玫瑰色
+        
+        ctx.fillStyle = gradient
+        ctx.fillRect(0, 0, 128, 128)
+        
+        // 添加微妙的金色条纹
+        ctx.fillStyle = 'rgba(255, 232, 192, 0.6)'
+        ctx.beginPath()
+        for (let i = -128; i < 256; i += 32) {
+          ctx.moveTo(i, 0)
+          ctx.lineTo(i + 32, 128)
+          ctx.lineTo(i + 16, 128)
+          ctx.lineTo(i - 16, 0)
+        }
+        ctx.fill()
+        
+        caneTexture = new THREE.CanvasTexture(canvas)
+        caneTexture.wrapS = THREE.RepeatWrapping
+        caneTexture.wrapT = THREE.RepeatWrapping
+        caneTexture.repeat.set(3, 3)
+      }
+
+      // 创建透明感的淡粉淡金色渐变颜色
+      function getTransparentPinkGoldColor(time, position, isCrystal = false) {
+        // 基于位置和时间创建渐变效果
+        const hueShift = Math.sin(time * 1.2 + position) * 0.05
+        const saturationShift = 0.6 + Math.sin(time * 1.8 + position) * 0.1
+        const valueShift = 0.7 + Math.sin(time * 2.2 + position) * 0.1
+        
+        // 在淡粉色和淡金色之间渐变
+        const baseHue = 10 + hueShift * 20 // 粉金色调
+        const hue = (baseHue + position * 30) % 360
+        
+        const saturation = saturationShift
+        const value = valueShift
+        
+        // HSV转RGB
+        const c = value * saturation
+        const x = c * (1 - Math.abs((hue / 60) % 2 - 1))
+        const m = value - c
+        
+        let r, g, b
+        if (hue < 60) { r = c; g = x; b = 0 }
+        else if (hue < 120) { r = x; g = c; b = 0 }
+        else if (hue < 180) { r = 0; g = c; b = x }
+        else if (hue < 240) { r = 0; g = x; b = c }
+        else if (hue < 300) { r = x; g = 0; b = c }
+        else { r = c; g = 0; b = x }
+        
+        return new THREE.Color(r + m, g + m, b + m)
+      }
+
+      class Particle {
+        constructor(mesh, type, isDust = false) {
+          this.mesh = mesh
+          this.type = type
+          this.isDust = isDust
+
+          this.posTree = new THREE.Vector3()
+          this.posScatter = new THREE.Vector3()
+          this.baseScale = mesh.scale.x
+
+          // Individual Spin Speed
+          // Photos spin slower to be readable
+          const speedMult = type === 'PHOTO' ? 0.3 : 2.0
+
+          this.spinSpeed = new THREE.Vector3(
+            (Math.random() - 0.5) * speedMult,
+            (Math.random() - 0.5) * speedMult,
+            (Math.random() - 0.5) * speedMult
+          )
+
+          this.calculatePositions()
+        }
+
+        calculatePositions() {
+          // TREE: Tight Spiral
+          const h = CONFIG.particles.treeHeight
+          const halfH = h / 2
+          let t = Math.random()
+          t = Math.pow(t, 0.8)
+          const y = t * h - halfH
+          let rMax = CONFIG.particles.treeRadius * (1.0 - t)
+          if (rMax < 0.5) rMax = 0.5
+          const angle = t * 50 * Math.PI + Math.random() * Math.PI
+          const r = rMax * (0.8 + Math.random() * 0.4)
+          this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
+
+          // SCATTER: 3D Sphere
+          let rScatter = this.isDust
+            ? 12 + Math.random() * 20
+            : 8 + Math.random() * 12
+          const theta = Math.random() * Math.PI * 2
+          const phi = Math.acos(2 * Math.random() - 1)
+          this.posScatter.set(
+            rScatter * Math.sin(phi) * Math.cos(theta),
+            rScatter * Math.sin(phi) * Math.sin(theta),
+            rScatter * Math.cos(phi)
+          )
+        }
+
+        update(dt, mode, focusTargetMesh) {
+          let target = this.posTree
+
+          if (mode === 'SCATTER') target = this.posScatter
+          else if (mode === 'FOCUS') {
+            if (this.mesh === focusTargetMesh) {
+              const desiredWorldPos = new THREE.Vector3(0, 2, 35)
+              const invMatrix = new THREE.Matrix4()
+                .copy(mainGroup.matrixWorld)
+                .invert()
+              target = desiredWorldPos.applyMatrix4(invMatrix)
+            } else {
+              target = this.posScatter
+            }
+          }
+
+          // Movement Easing
+          const lerpSpeed =
+            mode === 'FOCUS' && this.mesh === focusTargetMesh ? 5.0 : 2.0
+          this.mesh.position.lerp(target, lerpSpeed * dt)
+
+          // Rotation Logic - CRITICAL: Ensure spin happens in Scatter
+          if (mode === 'SCATTER') {
+            this.mesh.rotation.x += this.spinSpeed.x * dt
+            this.mesh.rotation.y += this.spinSpeed.y * dt
+            this.mesh.rotation.z += this.spinSpeed.z * dt // Added Z for more natural tumble
+          } else if (mode === 'TREE') {
+            // Reset rotations slowly
+            this.mesh.rotation.x = THREE.MathUtils.lerp(
+              this.mesh.rotation.x,
+              0,
+              dt
+            )
+            this.mesh.rotation.z = THREE.MathUtils.lerp(
+              this.mesh.rotation.z,
+              0,
+              dt
+            )
+            this.mesh.rotation.y += 0.5 * dt
+          }
+
+          if (mode === 'FOCUS' && this.mesh === focusTargetMesh) {
+            this.mesh.lookAt(camera.position)
+          }
+
+          // Scale Logic
+          let s = this.baseScale
+          if (this.isDust) {
+            s =
+              this.baseScale *
+              (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id))
+            if (mode === 'TREE') s = 0
+          } else if (mode === 'SCATTER' && this.type === 'PHOTO') {
+            // Large preview size in scatter
+            s = this.baseScale * 2.5
+          } else if (mode === 'FOCUS') {
+            if (this.mesh === focusTargetMesh) s = 4.5
+            else s = this.baseScale * 0.8
+          }
+
+          this.mesh.scale.lerp(new THREE.Vector3(s, s, s), 4 * dt)
+        }
+      }
+
+      // --- CREATION ---
+      function createParticles() {
+        const sphereGeo = new THREE.SphereGeometry(0.5, 16, 16)
+        const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55)
+        const crystalGeo = new THREE.OctahedronGeometry(0.4, 0) // 水晶形状
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.5, 0),
+          new THREE.Vector3(0, 0.3, 0),
+          new THREE.Vector3(0.1, 0.5, 0),
+          new THREE.Vector3(0.3, 0.4, 0),
+        ])
+        const candyGeo = new THREE.TubeGeometry(curve, 16, 0.08, 8, false)
+
+        // 透明淡粉色材质
+        const palePinkMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.palePink,
+          metalness: 0.3,
+          roughness: 0.4,
+          transmission: 0.7, // 透射率
+          thickness: 0.5, // 厚度
+          transparent: true,
+          opacity: 0.8,
+          envMapIntensity: 1.5,
+          emissive: CONFIG.colors.palePink,
+          emissiveIntensity: 0.1,
+        })
+
+        // 透明淡金色材质
+        const paleGoldMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.paleGold,
+          metalness: 0.4,
+          roughness: 0.3,
+          transmission: 0.6,
+          thickness: 0.6,
+          transparent: true,
+          opacity: 0.85,
+          envMapIntensity: 1.5,
+          emissive: CONFIG.colors.paleGold,
+          emissiveIntensity: 0.1,
+        })
+
+        // 透明淡玫瑰色材质
+        const paleRoseMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.paleRose,
+          metalness: 0.2,
+          roughness: 0.5,
+          transmission: 0.65,
+          thickness: 0.5,
+          transparent: true,
+          opacity: 0.75,
+          envMapIntensity: 1.5,
+          emissive: CONFIG.colors.paleRose,
+          emissiveIntensity: 0.1,
+        })
+
+        // 透明浅金色材质
+        const lightGoldMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.lightGold,
+          metalness: 0.5,
+          roughness: 0.2,
+          transmission: 0.55,
+          thickness: 0.7,
+          transparent: true,
+          opacity: 0.9,
+          envMapIntensity: 1.5,
+          emissive: CONFIG.colors.lightGold,
+          emissiveIntensity: 0.15,
+        })
+
+        // 水晶材质 - 更透明
+        const crystalMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.palePink,
+          metalness: 0.1,
+          roughness: 0.1,
+          transmission: 0.9,
+          thickness: 0.3,
+          transparent: true,
+          opacity: 0.6,
+          envMapIntensity: 2.0,
+          emissive: CONFIG.colors.paleGold,
+          emissiveIntensity: 0.2,
+        })
+
+        // 强调色材质
+        const accentMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.accentColor,
+          metalness: 0.3,
+          roughness: 0.2,
+          clearcoat: 1.0,
+          transparent: true,
+          opacity: 0.9,
+          emissive: CONFIG.colors.accentColor,
+          emissiveIntensity: 0.3,
+        })
+
+        const candyMat = new THREE.MeshStandardMaterial({
+          map: caneTexture,
+          roughness: 0.4,
+          transparent: true,
+          opacity: 0.9,
+        })
+
+        for (let i = 0; i < CONFIG.particles.count; i++) {
+          const rand = Math.random()
+          let mesh, type
+
+          if (rand < 0.2) {
+            mesh = new THREE.Mesh(boxGeo, palePinkMat)
+            type = 'PALE_PINK'
+          } else if (rand < 0.35) {
+            mesh = new THREE.Mesh(boxGeo, paleGoldMat)
+            type = 'PALE_GOLD'
+          } else if (rand < 0.5) {
+            mesh = new THREE.Mesh(boxGeo, paleRoseMat)
+            type = 'PALE_ROSE'
+          } else if (rand < 0.6) {
+            mesh = new THREE.Mesh(crystalGeo, crystalMat)
+            type = 'CRYSTAL'
+          } else if (rand < 0.7) {
+            mesh = new THREE.Mesh(sphereGeo, palePinkMat)
+            type = 'SPHERE_PINK'
+          } else if (rand < 0.8) {
+            mesh = new THREE.Mesh(sphereGeo, paleGoldMat)
+            type = 'SPHERE_GOLD'
+          } else if (rand < 0.88) {
+            mesh = new THREE.Mesh(sphereGeo, lightGoldMat)
+            type = 'SPHERE_LIGHT_GOLD'
+          } else if (rand < 0.94) {
+            mesh = new THREE.Mesh(sphereGeo, accentMat)
+            type = 'ACCENT'
+          } else {
+            mesh = new THREE.Mesh(candyGeo, candyMat)
+            type = 'CANE'
+          }
+
+          const s = 0.3 + Math.random() * 0.4
+          mesh.scale.set(s, s, s)
+          mesh.rotation.set(
+            Math.random() * 6,
+            Math.random() * 6,
+            Math.random() * 6
+          )
+
+          mainGroup.add(mesh)
+          particleSystem.push(new Particle(mesh, type, false))
+        }
+
+        // 创建树顶的透明星星
+        const starGeo = new THREE.OctahedronGeometry(1.0, 0)
+        const starMat = new THREE.MeshPhysicalMaterial({
+          color: CONFIG.colors.paleGold,
+          metalness: 0.8,
+          roughness: 0.1,
+          transmission: 0.8,
+          thickness: 0.5,
+          transparent: true,
+          opacity: 0.9,
+          emissive: CONFIG.colors.palePink,
+          emissiveIntensity: 0.5,
+        })
+        const star = new THREE.Mesh(starGeo, starMat)
+        star.position.set(0, CONFIG.particles.treeHeight / 2 + 1.2, 0)
+        mainGroup.add(star)
+
+        mainGroup.add(photoMeshGroup)
+      }
+
+      function createDust() {
+        const geo = new THREE.TetrahedronGeometry(0.05, 0)
+        const mat = new THREE.MeshBasicMaterial({
+          color: CONFIG.colors.palePink,
+          transparent: true,
+          opacity: 0.3,
+        })
+
+        for (let i = 0; i < CONFIG.particles.dustCount; i++) {
+          const mesh = new THREE.Mesh(geo, mat)
+          mesh.scale.setScalar(0.3 + Math.random() * 0.2)
+          mainGroup.add(mesh)
+          particleSystem.push(new Particle(mesh, 'DUST', true))
+        }
+      }
+
+      // 创建像素风格圣诞老人
+      function createSanta() {
+        santaGroup = new THREE.Group()
+        
+        // 像素风格圣诞老人身体（红色方块）
+        const bodyGeo = new THREE.BoxGeometry(1.2, 1.8, 1.2)
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0xff4444, // 圣诞红
+          metalness: 0.2,
+          roughness: 0.8,
+          emissive: 0xaa0000,
+          emissiveIntensity: 0.2,
+        })
+        const body = new THREE.Mesh(bodyGeo, bodyMat)
+        body.position.y = 0.9
+        santaGroup.add(body)
+        
+        // 头部（白色方块）
+        const headGeo = new THREE.BoxGeometry(1.0, 1.0, 1.0)
+        const headMat = new THREE.MeshStandardMaterial({
+          color: 0xfff0e0, // 肤色
+          metalness: 0.1,
+          roughness: 0.9,
+        })
+        const head = new THREE.Mesh(headGeo, headMat)
+        head.position.y = 2.2
+        santaGroup.add(head)
+        
+        // 帽子（红色和白色方块）
+        const hatBaseGeo = new THREE.BoxGeometry(1.3, 0.4, 1.3)
+        const hatBaseMat = new THREE.MeshStandardMaterial({
+          color: 0xff4444,
+          metalness: 0.2,
+          roughness: 0.8,
+        })
+        const hatBase = new THREE.Mesh(hatBaseGeo, hatBaseMat)
+        hatBase.position.y = 2.8
+        santaGroup.add(hatBase)
+        
+        const hatTopGeo = new THREE.BoxGeometry(0.8, 1.2, 0.8)
+        const hatTopMat = new THREE.MeshStandardMaterial({
+          color: 0xff4444,
+          metalness: 0.2,
+          roughness: 0.8,
+        })
+        const hatTop = new THREE.Mesh(hatTopGeo, hatTopMat)
+        hatTop.position.y = 3.6
+        santaGroup.add(hatTop)
+        
+        const hatPomGeo = new THREE.SphereGeometry(0.3, 6, 6)
+        const hatPomMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          metalness: 0.1,
+          roughness: 0.9,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.1,
+        })
+        const hatPom = new THREE.Mesh(hatPomGeo, hatPomMat)
+        hatPom.position.y = 4.3
+        santaGroup.add(hatPom)
+        
+        // 帽檐白色部分
+        const hatBrimGeo = new THREE.BoxGeometry(1.5, 0.2, 1.5)
+        const hatBrimMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          metalness: 0.1,
+          roughness: 0.9,
+        })
+        const hatBrim = new THREE.Mesh(hatBrimGeo, hatBrimMat)
+        hatBrim.position.y = 2.6
+        santaGroup.add(hatBrim)
+        
+        // 胡子（白色方块）
+        const beardGeo = new THREE.BoxGeometry(1.2, 0.6, 0.8)
+        const beardMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          metalness: 0.1,
+          roughness: 0.9,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.05,
+        })
+        const beard = new THREE.Mesh(beardGeo, beardMat)
+        beard.position.set(0, 1.9, 0.5)
+        santaGroup.add(beard)
+        
+        // 眼睛（黑色小方块）
+        const eyeGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15)
+        const eyeMat = new THREE.MeshStandardMaterial({
+          color: 0x000000,
+          metalness: 0.5,
+          roughness: 0.2,
+        })
+        
+        const leftEye = new THREE.Mesh(eyeGeo, eyeMat)
+        leftEye.position.set(-0.25, 2.35, 0.5)
+        santaGroup.add(leftEye)
+        
+        const rightEye = new THREE.Mesh(eyeGeo, eyeMat)
+        rightEye.position.set(0.25, 2.35, 0.5)
+        santaGroup.add(rightEye)
+        
+        // 鼻子（红色小方块）
+        const noseGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2)
+        const noseMat = new THREE.MeshStandardMaterial({
+          color: 0xff6666,
+          metalness: 0.2,
+          roughness: 0.7,
+          emissive: 0xff4444,
+          emissiveIntensity: 0.1,
+        })
+        const nose = new THREE.Mesh(noseGeo, noseMat)
+        nose.position.set(0, 2.2, 0.55)
+        santaGroup.add(nose)
+        
+        // 腰带（黑色方块）
+        const beltGeo = new THREE.BoxGeometry(1.3, 0.2, 1.3)
+        const beltMat = new THREE.MeshStandardMaterial({
+          color: 0x333333,
+          metalness: 0.3,
+          roughness: 0.7,
+        })
+        const belt = new THREE.Mesh(beltGeo, beltMat)
+        belt.position.y = 0.9
+        santaGroup.add(belt)
+        
+        // 腰带扣（黄色方块）
+        const buckleGeo = new THREE.BoxGeometry(0.3, 0.3, 0.1)
+        const buckleMat = new THREE.MeshStandardMaterial({
+          color: 0xffdd00,
+          metalness: 0.8,
+          roughness: 0.2,
+          emissive: 0xffaa00,
+          emissiveIntensity: 0.2,
+        })
+        const buckle = new THREE.Mesh(buckleGeo, buckleMat)
+        buckle.position.set(0, 0.9, 0.65)
+        santaGroup.add(buckle)
+        
+        // 放在树顶
+        santaGroup.position.set(0, CONFIG.particles.treeHeight / 2 + 2.5, 0)
+        santaGroup.scale.set(0.6, 0.6, 0.6)
+        
+        // 添加轻微旋转动画
+        santaGroup.userData = {
+          rotationSpeed: 0.1,
+          bobSpeed: 0.5,
+          bobAmount: 0.1,
+          bobOffset: Math.random() * Math.PI * 2
+        }
+        
+        mainGroup.add(santaGroup)
+      }
+
+      // 创建银河背景
+      function createGalaxyBackground() {
+        // 创建星星
+        const starGeo = new THREE.SphereGeometry(0.02, 4, 4)
+        
+        for (let i = 0; i < CONFIG.galaxy.starCount; i++) {
+          // 随机选择星星颜色（白色、银色、淡蓝色、淡黄色）
+          const colorChoices = [
+            new THREE.Color(CONFIG.colors.white),
+            new THREE.Color(CONFIG.colors.silver),
+            new THREE.Color(0x90a0ff), // 淡蓝色
+            new THREE.Color(0xfff090), // 淡黄色
+          ]
+          const starColor = colorChoices[Math.floor(Math.random() * colorChoices.length)]
+          
+          // 随机透明度
+          const opacity = 0.1 + Math.random() * 0.4
+          
+          const starMat = new THREE.MeshBasicMaterial({
+            color: starColor,
+            transparent: true,
+            opacity: opacity,
+          })
+          
+          const star = new THREE.Mesh(starGeo, starMat)
+          
+          // 随机分布在球形空间中（更远、更分散）
+          const radius = 100 + Math.random() * 300 // 更远的距离
+          const theta = Math.random() * Math.PI * 2
+          const phi = Math.acos(2 * Math.random() - 1)
+          
+          star.position.set(
+            radius * Math.sin(phi) * Math.cos(theta),
+            radius * Math.sin(phi) * Math.sin(theta) * 0.2, // 非常扁平的银河形状
+            radius * Math.cos(phi)
+          )
+          
+          // 随机大小
+          const scale = 0.3 + Math.random() * 0.7
+          star.scale.set(scale, scale, scale)
+          
+          // 存储闪烁参数
+          star.userData = {
+            baseOpacity: starMat.opacity,
+            blinkSpeed: 0.2 + Math.random() * 1.0, // 更慢的闪烁
+            rotationSpeed: (Math.random() - 0.5) * 0.005,
+            twinkleOffset: Math.random() * Math.PI * 2,
+            moveSpeed: 0.001 + Math.random() * 0.003
+          }
+          
+          scene.add(star)
+          galaxyStars.push(star)
+        }
+        
+        // 创建星云
+        for (let i = 0; i < CONFIG.galaxy.nebulaCount; i++) {
+          const nebulaSize = 20 + Math.random() * 40
+          const nebulaGeo = new THREE.SphereGeometry(nebulaSize, 12, 12)
+          
+          // 非常暗淡的星云颜色
+          const nebulaColor = new THREE.Color(
+            0.1 + Math.random() * 0.15,
+            0.05 + Math.random() * 0.1,
+            0.15 + Math.random() * 0.2
+          )
+          
+          const nebulaMat = new THREE.MeshBasicMaterial({
+            color: nebulaColor,
+            transparent: true,
+            opacity: 0.02 + Math.random() * 0.04, // 非常透明
+            side: THREE.DoubleSide
+          })
+          
+          const nebula = new THREE.Mesh(nebulaGeo, nebulaMat)
+          
+          // 随机位置（更远）
+          const radius = 80 + Math.random() * 200
+          const angle = Math.random() * Math.PI * 2
+          nebula.position.set(
+            Math.cos(angle) * radius,
+            (Math.random() - 0.5) * 60,
+            Math.sin(angle) * radius
+          )
+          
+          // 随机旋转
+          nebula.rotation.set(
+            Math.random() * Math.PI,
+            Math.random() * Math.PI,
+            Math.random() * Math.PI
+          )
+          
+          // 存储动画参数
+          nebula.userData = {
+            rotationSpeed: (Math.random() - 0.5) * 0.0005, // 非常慢的旋转
+            pulseSpeed: 0.05 + Math.random() * 0.1, // 非常慢的脉动
+            baseOpacity: nebulaMat.opacity,
+            pulseOffset: Math.random() * Math.PI * 2,
+            moveSpeed: 0.0002 + Math.random() * 0.0005
+          }
+          
+          scene.add(nebula)
+          galaxyNebulas.push(nebula)
+        }
+      }
+
+      // 更新银河背景
+      function updateGalaxy(dt) {
+        const time = clock.elapsedTime
+        
+        // 更新星星
+        for (let i = 0; i < galaxyStars.length; i++) {
+          const star = galaxyStars[i]
+          const starData = star.userData
+          
+          // 缓慢闪烁效果
+          const blink = Math.sin(time * starData.blinkSpeed + starData.twinkleOffset) * 0.2 + 0.8
+          star.material.opacity = starData.baseOpacity * blink
+          
+          // 非常缓慢的旋转
+          star.rotation.x += starData.rotationSpeed * dt
+          star.rotation.y += starData.rotationSpeed * dt
+          
+          // 非常缓慢的移动（模拟银河旋转）
+          star.position.x += Math.sin(time * 0.05 + i) * starData.moveSpeed * dt
+          star.position.z += Math.cos(time * 0.05 + i) * starData.moveSpeed * dt
+        }
+        
+        // 更新星云
+        for (let i = 0; i < galaxyNebulas.length; i++) {
+          const nebula = galaxyNebulas[i]
+          const nebulaData = nebula.userData
+          
+          // 非常缓慢的脉动效果
+          const pulse = Math.sin(time * nebulaData.pulseSpeed + nebulaData.pulseOffset) * 0.3 + 0.7
+          nebula.material.opacity = nebulaData.baseOpacity * pulse
+          
+          // 非常缓慢的旋转
+          nebula.rotation.x += nebulaData.rotationSpeed * dt
+          nebula.rotation.y += nebulaData.rotationSpeed * dt * 1.2
+          nebula.rotation.z += nebulaData.rotationSpeed * dt * 0.8
+          
+          // 非常缓慢的移动
+          nebula.position.x += Math.sin(time * 0.02 + i) * nebulaData.moveSpeed * dt
+          nebula.position.z += Math.cos(time * 0.02 + i) * nebulaData.moveSpeed * dt
+        }
+      }
+
+      // 更新圣诞老人
+      function updateSanta(dt) {
+        if (!santaGroup) return
+        
+        const time = clock.elapsedTime
+        const santaData = santaGroup.userData
+        
+        // 轻微旋转
+        santaGroup.rotation.y += santaData.rotationSpeed * dt
+        
+        // 轻微上下浮动
+        const bob = Math.sin(time * santaData.bobSpeed + santaData.bobOffset) * santaData.bobAmount
+        santaGroup.position.y = CONFIG.particles.treeHeight / 2 + 2.5 + bob * 0.1
+      }
+
+      function addPhotoToScene(texture) {
+        const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05)
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: CONFIG.colors.paleGold,
+          metalness: 1.0,
+          roughness: 0.1,
+        })
+        const frame = new THREE.Mesh(frameGeo, frameMat)
+
+        const photoGeo = new THREE.PlaneGeometry(1.2, 1.2)
+        const photoMat = new THREE.MeshBasicMaterial({ map: texture })
+        const photo = new THREE.Mesh(photoGeo, photoMat)
+        photo.position.z = 0.04
+
+        const group = new THREE.Group()
+        group.add(frame)
+        group.add(photo)
+
+        const s = 0.8
+        group.scale.set(s, s, s)
+
+        photoMeshGroup.add(group)
+        particleSystem.push(new Particle(group, 'PHOTO', false))
+      }
+
+      function handleImageUpload(e) {
+        const files = e.target.files
+        if (!files.length) return
+        Array.from(files).forEach((f) => {
+          const reader = new FileReader()
+          reader.onload = (ev) => {
+            new THREE.TextureLoader().load(ev.target.result, (t) => {
+              t.colorSpace = THREE.SRGBColorSpace
+              addPhotoToScene(t)
+            })
+          }
+          reader.readAsDataURL(f)
+        })
+      }
+
+      // --- MEDIAPIPE ---
+      async function initMediaPipe() {
+        video = document.getElementById('webcam')
+        webcamCanvas = document.getElementById('webcam-preview')
+        webcamCtx = webcamCanvas.getContext('2d')
+        webcamCanvas.width = 160
+        webcamCanvas.height = 120
+
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm'
+        )
+        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+            delegate: 'GPU',
+          },
+          runningMode: 'VIDEO',
+          numHands: 1,
+        })
+
+        if (navigator.mediaDevices?.getUserMedia) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: { width: 640, height: 480 },
+            })
+            video.srcObject = stream
+            video.muted = true
+
+            // 重要：确保播放视频
+            const playPromise = video.play()
+            if (playPromise !== undefined) {
+              playPromise
+                .then(() => {
+                  console.log('Video playing successfully')
+                  requestAnimationFrame(predictWebcam)
+                })
+                .catch((err) => {
+                  console.error('Video play failed:', err)
+                })
+            }
+          } catch (error) {
+            console.error('Failed to access camera:', error)
+          }
+        }
+      }
+
+      let lastVideoTime = -1
+      async function predictWebcam() {
+        if (video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime
+          if (handLandmarker) {
+            const result = handLandmarker.detectForVideo(
+              video,
+              performance.now()
+            )
+            processGestures(result)
+          }
+        }
+
+        // Draw video frame to canvas
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          webcamCtx.drawImage(video, 0, 0, webcamCanvas.width, webcamCanvas.height)
+        }
+
+        requestAnimationFrame(predictWebcam)
+      }
+
+      function processGestures(result) {
+        if (result.landmarks && result.landmarks.length > 0) {
+          STATE.hand.detected = true
+          const lm = result.landmarks[0]
+          STATE.hand.x = (lm[9].x - 0.5) * 2
+          STATE.hand.y = (lm[9].y - 0.5) * 2
+
+          const thumb = lm[4]
+          const index = lm[8]
+          const middle = lm[12]
+          const ring = lm[16]
+          const pinky = lm[20]
+          const wrist = lm[0]
+          const palm = lm[9] // 手掌中心
+
+          // 握拳检测：计算所有手指尖到手掌中心的距离
+          const fingerTips = [lm[8], lm[12], lm[16], lm[20]]
+          let fistDistance = 0
+          fingerTips.forEach((tip) => {
+            fistDistance += Math.hypot(tip.x - palm.x, tip.y - palm.y)
+          })
+          fistDistance /= 4
+
+          // 张开手势：手指尖到手腕的平均距离
+          const tips = [lm[8], lm[12], lm[16], lm[20]]
+          let avgDist = 0
+          tips.forEach(
+            (t) => (avgDist += Math.hypot(t.x - wrist.x, t.y - wrist.y))
+          )
+          avgDist /= 4
+
+          // ✌手势检测：食指和中指张开，其他手指握拢
+          // 计算食指和中指之间的距离（应该较大）
+          const indexMiddleDist = Math.hypot(index.x - middle.x, index.y - middle.y)
+          
+          // 计算食指和中指到手腕的距离（应该较大）
+          const indexWristDist = Math.hypot(index.x - wrist.x, index.y - wrist.y)
+          const middleWristDist = Math.hypot(middle.x - wrist.x, middle.y - wrist.y)
+          
+          // 计算其他手指（拇指、无名指、小指）到手腕的距离（应该较小）
+          const thumbWristDist = Math.hypot(thumb.x - wrist.x, thumb.y - wrist.y)
+          const ringWristDist = Math.hypot(ring.x - wrist.x, ring.y - wrist.y)
+          const pinkyWristDist = Math.hypot(pinky.x - wrist.x, pinky.y - wrist.y)
+          
+          // 判断是否为✌手势的条件：
+          // 1. 食指和中指之间的距离较大（张开）
+          // 2. 食指和中指到手腕的距离较大（伸直）
+          // 3. 其他手指到手腕的距离较小（握拢）
+          // 4. 不是握拳状态
+          const isVictoryGesture = 
+            indexMiddleDist > 0.08 &&  // 食指和中指张开
+            indexWristDist > 0.35 &&   // 食指伸直
+            middleWristDist > 0.35 &&  // 中指伸直
+            thumbWristDist < 0.25 &&   // 拇指握拢
+            ringWristDist < 0.25 &&    // 无名指握拢
+            pinkyWristDist < 0.25 &&   // 小指握拢
+            fistDistance > 0.18;       // 不是握拳
+
+          // 修改逻辑：优先检查握拳（更严格）
+          if (fistDistance < 0.18) {
+            // 握拳：手指都靠近手掌中心
+            STATE.mode = 'TREE'
+            STATE.focusTarget = null
+          } else if (isVictoryGesture) {
+            // ✌手势：食指和中指张开，其他手指握拢
+            if (STATE.mode !== 'FOCUS') {
+              STATE.mode = 'FOCUS'
+              const photos = particleSystem.filter((p) => p.type === 'PHOTO')
+              if (photos.length)
+                STATE.focusTarget =
+                  photos[Math.floor(Math.random() * photos.length)].mesh
+            }
+          } else if (avgDist > 0.4) {
+            // 张开手势
+            STATE.mode = 'SCATTER'
+            STATE.focusTarget = null
+          }
+        } else {
+          STATE.hand.detected = false
+        }
+      }
+
+      // --- 音乐播放功能 ---
+      let audioContext, audioSource, audioBuffer, isPlaying = false, currentAudioFile = null
+      let gainNode, currentVolume = 0.8, isDraggingProgress = false
+
+      function initMusicSystem() {
+        // 创建音频上下文
+        audioContext = new (window.AudioContext || window.webkitAudioContext)()
+        
+        // 创建音量控制节点
+        gainNode = audioContext.createGain()
+        gainNode.gain.value = currentVolume
+        
+        // 设置音乐事件监听
+        setupMusicEvents()
+      }
+
+      function setupMusicEvents() {
+        // 添加音乐按钮事件
+        document.getElementById('add-music-btn').addEventListener('click', () => {
+          document.getElementById('music-input').click()
+        })
+
+        // 播放/暂停按钮事件
+        document.getElementById('play-pause-btn').addEventListener('click', togglePlayPause)
+
+        // 音乐文件选择事件
+        document.getElementById('music-input').addEventListener('change', handleMusicUpload)
+
+        // 音量控制事件
+        const volumeSlider = document.getElementById('volume-slider')
+        volumeSlider.addEventListener('input', handleVolumeChange)
+
+        // 进度条控制事件
+        const progressContainer = document.getElementById('music-progress-container')
+        progressContainer.addEventListener('click', handleProgressClick)
+        progressContainer.addEventListener('mousedown', startProgressDrag)
+        
+        // 全局鼠标事件用于进度条拖拽
+        document.addEventListener('mousemove', handleProgressDrag)
+        document.addEventListener('mouseup', stopProgressDrag)
+      }
+
+      function handleMusicUpload(e) {
+        const file = e.target.files[0]
+        if (!file) return
+
+        // 验证文件类型
+        const validTypes = ['audio/mpeg', 'audio/wav', 'audio/flac', 'audio/ogg', 'audio/mp3', 'audio/x-m4a']
+        if (!validTypes.includes(file.type) && !file.name.toLowerCase().match(/\.(mp3|wav|flac|ogg|m4a)$/)) {
+          updateMusicStatus('不支持的文件格式', true)
+          return
+        }
+
+        // 验证文件大小（最大50MB）
+        if (file.size > 50 * 1024 * 1024) {
+          updateMusicStatus('文件过大（最大50MB）', true)
+          return
+        }
+
+        updateMusicStatus('加载中...')
+        currentAudioFile = file
+
+        const reader = new FileReader()
+        reader.onload = (event) => {
+          audioContext.decodeAudioData(event.target.result, (buffer) => {
+            audioBuffer = buffer
+            updateMusicStatus(`已加载: ${file.name}`)
+            // 自动播放
+            if (isPlaying) {
+              stopAudio()
+            }
+            playAudio()
+          }, (error) => {
+            console.error('音频解码错误:', error)
+            updateMusicStatus('音频文件损坏', true)
+          })
+        }
+        reader.onerror = () => {
+          updateMusicStatus('文件读取失败', true)
+        }
+        reader.readAsArrayBuffer(file)
+      }
+
+      function playAudio() {
+        if (!audioBuffer) return
+
+        if (audioSource) {
+          audioSource.stop()
+        }
+
+        audioSource = audioContext.createBufferSource()
+        audioSource.buffer = audioBuffer
+        audioSource.loop = true
+        audioSource.connect(gainNode)
+        gainNode.connect(audioContext.destination)
+        audioSource.start(0)
+        
+        isPlaying = true
+        updatePlayButton()
+        startProgressUpdate()
+      }
+
+      function stopAudio() {
+        if (audioSource) {
+          audioSource.stop()
+          audioSource = null
+        }
+        isPlaying = false
+        updatePlayButton()
+        stopProgressUpdate()
+      }
+
+      function togglePlayPause() {
+        if (!audioBuffer) {
+          updateMusicStatus('请先选择音乐文件', true)
+          return
+        }
+
+        if (isPlaying) {
+          stopAudio()
+        } else {
+          playAudio()
+        }
+      }
+
+      function updatePlayButton() {
+        const btn = document.getElementById('play-pause-btn')
+        btn.textContent = isPlaying ? '暂停' : '播放'
+        btn.classList.toggle('playing', isPlaying)
+      }
+
+      function updateMusicStatus(message, isError = false) {
+        const status = document.getElementById('music-status')
+        status.textContent = message
+        status.style.color = isError ? '#cc3333' : 'rgba(255, 221, 225, 0.6)'
+      }
+
+      let progressInterval
+      function startProgressUpdate() {
+        stopProgressUpdate()
+        progressInterval = setInterval(() => {
+          if (audioSource && audioBuffer && !isDraggingProgress) {
+            const progress = (audioContext.currentTime / audioBuffer.duration) * 100
+            const normalizedProgress = progress % 100
+            document.getElementById('music-progress').style.width = `${normalizedProgress}%`
+            document.getElementById('music-progress-handle').style.left = `${normalizedProgress}%`
+          }
+        }, 100)
+      }
+
+      function stopProgressUpdate() {
+        if (progressInterval) {
+          clearInterval(progressInterval)
+          progressInterval = null
+        }
+        document.getElementById('music-progress').style.width = '0%'
+        document.getElementById('music-progress-handle').style.left = '0%'
+      }
+
+      // --- 音量控制功能 ---
+      function handleVolumeChange(e) {
+        const volume = parseInt(e.target.value) / 100
+        currentVolume = volume
+        
+        if (gainNode) {
+          gainNode.gain.value = volume
+        }
+        
+        // 更新音量显示
+        document.getElementById('volume-value').textContent = `${e.target.value}%`
+        
+        // 更新音量图标
+        const volumeIcon = document.getElementById('volume-icon')
+        if (volume === 0) {
+          volumeIcon.textContent = '🔇'
+        } else if (volume < 0.3) {
+          volumeIcon.textContent = '🔈'
+        } else if (volume < 0.7) {
+          volumeIcon.textContent = '🔉'
+        } else {
+          volumeIcon.textContent = '🔊'
+        }
+      }
+
+      // --- 进度条控制功能 ---
+      function handleProgressClick(e) {
+        if (!audioBuffer || !audioSource) return
+        
+        const progressContainer = e.currentTarget
+        const rect = progressContainer.getBoundingClientRect()
+        const clickX = e.clientX - rect.left
+        const percentage = Math.max(0, Math.min(1, clickX / rect.width))
+        
+        seekToPosition(percentage)
+      }
+
+      function startProgressDrag(e) {
+        if (!audioBuffer || !audioSource) return
+        
+        isDraggingProgress = true
+        handleProgressDrag(e)
+      }
+
+      function handleProgressDrag(e) {
+        if (!isDraggingProgress || !audioBuffer || !audioSource) return
+        
+        const progressContainer = document.getElementById('music-progress-container')
+        const rect = progressContainer.getBoundingClientRect()
+        const dragX = e.clientX - rect.left
+        const percentage = Math.max(0, Math.min(1, dragX / rect.width))
+        
+        // 更新进度条显示
+        updateProgressDisplay(percentage)
+      }
+
+      function stopProgressDrag(e) {
+        if (!isDraggingProgress) return
+        
+        isDraggingProgress = false
+        
+        if (!audioBuffer || !audioSource) return
+        
+        const progressContainer = document.getElementById('music-progress-container')
+        const rect = progressContainer.getBoundingClientRect()
+        const dragX = e.clientX - rect.left
+        const percentage = Math.max(0, Math.min(1, dragX / rect.width))
+        
+        seekToPosition(percentage)
+      }
+
+      function seekToPosition(percentage) {
+        if (!audioBuffer || !audioSource) return
+        
+        const seekTime = percentage * audioBuffer.duration
+        
+        // 停止当前播放
+        audioSource.stop()
+        
+        // 创建新的音频源
+        audioSource = audioContext.createBufferSource()
+        audioSource.buffer = audioBuffer
+        audioSource.loop = true
+        audioSource.connect(gainNode)
+        gainNode.connect(audioContext.destination)
+        
+        // 从指定位置开始播放
+        audioSource.start(0, seekTime % audioBuffer.duration)
+        
+        // 更新进度显示
+        updateProgressDisplay(percentage)
+      }
+
+      function updateProgressDisplay(percentage) {
+        const progressBar = document.getElementById('music-progress')
+        const progressHandle = document.getElementById('music-progress-handle')
+        
+        progressBar.style.width = `${percentage * 100}%`
+        progressHandle.style.left = `${percentage * 100}%`
+      }
+
+      function setupEvents() {
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight
+          camera.updateProjectionMatrix()
+          renderer.setSize(window.innerWidth, window.innerHeight)
+          composer.setSize(window.innerWidth, window.innerHeight)
+        })
+        document
+          .getElementById('file-input')
+          .addEventListener('change', handleImageUpload)
+
+        // 图片管理功能
+        document
+          .getElementById('manage-photos-btn')
+          .addEventListener('click', showPhotoManager)
+          
+        document
+          .getElementById('close-manager')
+          .addEventListener('click', hidePhotoManager)
+
+        // UI切换逻辑 - 隐藏/显示所有UI控件
+        function toggleUI() {
+          const uiLayer = document.getElementById('ui-layer')
+          const webcamWrapper = document.getElementById('webcam-wrapper')
+          if (uiLayer) {
+            uiLayer.classList.toggle('ui-hidden')
+          }
+          if (webcamWrapper) {
+            webcamWrapper.classList.toggle('ui-hidden')
+          }
+        }
+
+        // H键切换UI
+        window.addEventListener('keydown', (e) => {
+          if (e.key.toLowerCase() === 'h') {
+            toggleUI()
+          }
+        })
+
+        // 按钮切换UI
+        document.getElementById('toggle-ui-btn').addEventListener('click', toggleUI)
+      }
+
+      // 显示图片管理面板
+      function showPhotoManager() {
+        updatePhotoGrid()
+        document.getElementById('photo-manager').classList.remove('hidden')
+      }
+
+      // 隐藏图片管理面板
+      function hidePhotoManager() {
+        document.getElementById('photo-manager').classList.add('hidden')
+      }
+
+      // 更新图片网格
+      function updatePhotoGrid() {
+        const photoGrid = document.getElementById('photo-grid')
+        photoGrid.innerHTML = ''
+        
+        // 获取所有照片粒子
+        const photoParticles = particleSystem.filter(p => p.type === 'PHOTO')
+        
+        photoParticles.forEach((particle, index) => {
+          const photoItem = document.createElement('div')
+          photoItem.className = 'photo-item'
+          
+          // 获取照片纹理
+          const photoMesh = particle.mesh.children[1];
+          let imgUrl = '';
+          
+          if (photoMesh && photoMesh.material && photoMesh.material.map) {
+            const texture = photoMesh.material.map;
+            if (texture.image && texture.image.currentSrc) {
+              imgUrl = texture.image.currentSrc;
+            } else if (texture.image && texture.image.src) {
+              imgUrl = texture.image.src;
+            }
+          }
+          
+          photoItem.innerHTML = `
+            <img src="${imgUrl}" alt="Photo ${index + 1}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" fill=\"%23222\"/><text x=\"12\" y=\"16\" font-family=\"Arial\" font-size=\"12\" fill=\"%23ddd\" text-anchor=\"middle\">No Image</text></svg>'">
+            <div class="delete-btn" data-index="${index}">×</div>
+          `
+          photoGrid.appendChild(photoItem)
+        })
+        
+        // 添加删除按钮事件监听器
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const index = parseInt(this.getAttribute('data-index'))
+            deletePhoto(index)
+          })
+        })
+      }
+
+      // 删除照片
+      function deletePhoto(index) {
+        // 获取所有照片粒子
+        const photoParticles = particleSystem.filter(p => p.type === 'PHOTO')
+        
+        if (index >= 0 && index < photoParticles.length) {
+          const particleToDelete = photoParticles[index]
+          
+          // 从场景中移除网格
+          if (particleToDelete.mesh && particleToDelete.mesh.parent) {
+            particleToDelete.mesh.parent.remove(particleToDelete.mesh)
+          }
+          
+          // 从particleSystem数组中移除粒子
+          const particleIndex = particleSystem.indexOf(particleToDelete)
+          if (particleIndex > -1) {
+            particleSystem.splice(particleIndex, 1)
+          }
+          
+          // 从photoMeshGroup中移除
+          if (photoMeshGroup && particleToDelete.mesh) {
+            photoMeshGroup.remove(particleToDelete.mesh)
+          }
+          
+          // 更新照片网格
+          updatePhotoGrid()
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate)
+        const dt = clock.getDelta()
+
+        // 更新银河背景
+        updateGalaxy(dt)
+        
+        // 更新圣诞老人
+        updateSanta(dt)
+
+        // Rotation Logic
+        if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
+          const targetRotY = STATE.hand.x * Math.PI * 0.9
+          const targetRotX = STATE.hand.y * Math.PI * 0.25
+          STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt
+          STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt
+        } else {
+          if (STATE.mode === 'TREE') {
+            STATE.rotation.y += 0.3 * dt
+            STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt
+          } else {
+            STATE.rotation.y += 0.1 * dt
+          }
+        }
+
+        mainGroup.rotation.y = STATE.rotation.y
+        mainGroup.rotation.x = STATE.rotation.x
+
+        particleSystem.forEach((p) =>
+          p.update(dt, STATE.mode, STATE.focusTarget)
+        )
+        
+        composer.render()
+      }
+
+      init()
+    </script>
+  </body>
+</html>
